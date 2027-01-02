@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2J600JUF+/Hy+rzYUZY1dE/FD9GwwhzIUmTMU2YNCs0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ekdex Schematics</title>
+<meta name="description" content="A web app for drawing audio, video and lighting systems: schematics, rack elevations and cable schedules from one drawing.">
+<!-- Keeps the preview out of search engines. Take this out at launch. -->
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Colours come from the app icon: network-cable blue, DMX yellow, night casing. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1219);--ink:light-dark(#0f1726,#e9edf5);--dim:light-dark(#4a566b,#a3aec0);--line:light-dark(#cfd6e1,#2f3a4b);--link:light-dark(#1450bd,#7db8ff);--blue:light-dark(#1450bd,#123f93);--yel:#ffe600;--night:#0d1219;--err:light-dark(#b42318,#ff9c92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Archivo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:114%;line-height:1.08;margin:0;text-wrap:balance}h1,h2{font-weight:750;letter-spacing:-.015em}
+h1{font-size:clamp(32px,4.1vw,52px)}h2{font-size:clamp(28px,3.4vw,42px)}h3{font-size:19px;line-height:1.25}
+h1:focus{outline:0}p{margin:0;max-width:62ch}a{color:var(--link)}
+.band{padding:clamp(40px,6vw,84px) max(5vw,18px,calc((100vw - 1240px)/2))}
+.blue{background:var(--blue);color:#fff}.blue a:not(.btn){color:#fff}.night{background:var(--night);color:#e9edf5}.yel{background:var(--yel);color:#0f1726}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 20px;border:2px solid transparent;border-radius:6px;font:650 16px/1.2 Archivo,Arial,sans-serif;cursor:pointer;text-decoration:none;background:var(--yel);color:#0f1726}
+.btn:hover{background:#fff05c}.btn.dark{background:light-dark(#0f1726,#2563d8);color:#fff}.btn.dark:hover{background:light-dark(#26334a,#1f56bd)}.yel .btn.dark{background:#0f1726}.yel .btn.dark:hover{background:#26334a}.btn:disabled{opacity:.6;cursor:default}.btn.line{background:none;border-color:currentColor;color:inherit}
+.text{background:none;border:0;padding:10px 0;min-height:44px;font:inherit;color:var(--link);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}.blue :focus-visible,header :focus-visible{outline-color:var(--yel)}.yel :focus-visible{outline-color:#0f1726}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 5px}
+input,textarea{width:100%;min-height:46px;padding:10px 12px;font:16px/1.4 Archivo,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid light-dark(#7d899c,#66748a);border-radius:5px}
+.msg{font-size:15px;min-height:1.5em}.msg.bad{color:var(--err)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding:12px max(5vw,18px,calc((100vw - 1240px)/2))}
+header a:not(.btn){color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.logo{font-weight:750;font-stretch:114%;font-size:21px;gap:10px;margin-right:auto}.logo svg{width:38px;height:38px}
+header nav{display:flex;gap:22px}header nav a:hover,header nav a[aria-current]{text-decoration:underline!important;text-underline-offset:7px;text-decoration-thickness:2px}
+@media(max-width:640px){header nav{order:3;width:100%;gap:20px}header .btn{padding:6px 14px;min-height:44px}}
+</style>
+<header>
+  <a class="logo" href="#home"><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect x="64" y="64" width="896" height="896" rx="200" fill="#0d141f"/><path d="M420 364 640 312" stroke="#4aa8ff" stroke-width="44"/><path d="M420 495 625 645" stroke="#ffe600" stroke-width="44"/><g fill="#1d2431" stroke="#56647d" stroke-width="20"><rect x="170" y="300" width="260" height="210" rx="36"/><rect x="640" y="190" width="220" height="190" rx="36"/><rect x="620" y="610" width="240" height="210" rx="36"/></g></svg>Ekdex</a>
+  <nav aria-label="Main" id="nav"></nav>
+  <a class="btn" id="navcta" href="#login">Log in</a>
+</header>
+
+<main>
+<!-- ============ FRONT PAGE (signed out) ============ -->
+<section data-view="home" id="v-home">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,72px);align-items:center;padding-top:clamp(20px,3vw,44px)}
+.hero p.lead{margin:16px 0 24px;font-size:18px}
+.card{background:var(--bg);color:var(--ink);border-radius:8px;padding:22px}
+.card form{display:grid;gap:14px;margin-top:14px}.card .btn{width:100%}.card .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px;font-size:15px}
+.blue .card a:not(.btn){color:var(--link)}.card .note{font-size:14px;color:var(--dim);line-height:1.45}
+.plate{margin:0}.plate svg{display:block;width:100%;height:auto;border-radius:8px;transition:background .5s;background:#0d1219}.plate svg.paper{background:#fff}
+.seg{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.seg button{flex:1;min-height:44px;font:650 16px Archivo,Arial,sans-serif;color:#fff;background:none;border:2px solid #ffffff8c;border-radius:6px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#0f1726}
+.plate figcaption{margin-top:10px;font-size:15px;min-height:3.1em}
+.plate text{font-family:Arial,sans-serif}.plate .dev{transition:x .6s,y .6s,width .6s,height .6s,fill .5s,stroke .5s,opacity .3s}.plate .lay{transition:opacity .35s}
+@media(max-width:679px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="band blue hero">
+  <div>
+    <h1 tabindex="-1">Draw the AV system once. Get the whole drawing set.</h1>
+    <p class="lead">Ekdex Schematics is a web app for drawing audio, video and lighting systems. Sketch the kit and its cables, and the detailed schematic, rack elevations and cable schedule come from that one drawing.</p>
+    <div class="card">
+      <h3 id="authtitle">Log in to Ekdex</h3>
+      <form id="auth" novalidate>
+        <div id="namebox" hidden><label for="fullname">Your name</label><input id="fullname" autocomplete="name"></div>
+        <div><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email"></div>
+        <div id="passbox"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+        <div><button class="btn dark" id="authgo">Log in</button><div class="msg" id="authmsg" role="status"></div></div>
+      </form>
+      <div class="row"><button class="text" id="swap">Create an account</button><button class="text" id="forgot">Forgot password?</button></div>
+      <p class="note" data-preview>Preview: accounts aren't connected yet, so any email and made-up password will let you in. Don't use a real password.</p>
+    </div>
+  </div>
+  <figure class="plate">
+    <div class="seg" role="group" aria-label="Drawing view"><button data-v="simple" aria-pressed="true">Simple</button><button data-v="detailed" aria-pressed="false">Detailed</button><button data-v="racks" aria-pressed="false">Racks</button></div>
+    <svg viewBox="0 0 440 430" id="plate" role="img" aria-label="Example lighting system: a desk and touch panel feed a network switch, a DMX node and two spots"></svg>
+    <figcaption id="platecap" aria-live="polite"></figcaption>
+  </figure>
+</div>
+
+<style>
+.once{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
+.once p{margin:16px 0 24px}.once .field{max-width:360px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--ink)}
+.four>div{padding:16px;min-height:172px;display:flex;flex-direction:column}.four>div:nth-child(odd){border-right:1px solid var(--line)}.four>div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+.four h3{font-size:15px;margin-bottom:auto;padding-bottom:12px}.four b{overflow-wrap:anywhere;font-weight:650;background:linear-gradient(var(--yel),var(--yel)) no-repeat 0 0/0 100%}
+.four b.hit{animation:hit 1.1s ease-out}@keyframes hit{0%,55%{background-size:100% 100%;color:#0f1726}100%{background-size:0 100%}}
+.box{border:2px solid #d33a3a;padding:10px 12px;font-size:15px;line-height:1.3}.box small,.four small{display:block;font-size:13px;color:var(--dim)}
+.ru{border:2px solid var(--ink);border-width:0 7px;font-size:14px;line-height:1.3}.ru div{border-block:1px solid var(--line);padding:5px 8px;color:var(--dim)}.ru .on{background:#1d2431;color:#fff}
+.sch{font-size:14px;line-height:1.35}.sch div{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+@media(max-width:860px){.once{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.four>div{padding:11px}.sch div{grid-template-columns:26px minmax(0,1fr)}.sch div span:last-child{grid-column:2}}
+</style>
+<div class="band once">
+  <div>
+    <h2>Change it in one place</h2>
+    <p>Rename a device and every drawing it appears on follows, so there's no going back through the sheets by hand. Try it on this switch.</p>
+    <div class="field"><label for="devname">Device name</label><input id="devname" value="Stage switch" maxlength="26"></div>
+  </div>
+  <div class="four" id="four">
+    <div><h3>Schematic</h3><div class="box"><b data-n>Stage switch</b><small>8-port network switch</small></div></div>
+    <div><h3>Lighting sheet</h3><div class="box"><b data-n>Stage switch</b><small>To DMX node, cable D3</small></div></div>
+    <div><h3>Rack elevation</h3><div class="ru"><div>Blank</div><div class="on"><b data-n>Stage switch</b></div><div>DMX node</div></div></div>
+    <div><h3>Cable schedule</h3><div class="sch"><div><span>D1</span><span>Lighting desk</span><span><b data-n>Stage switch</b></span></div><div><span>D3</span><span><b data-n>Stage switch</b></span><span>DMX node</span></div></div></div>
+  </div>
+</div>
+
+<style>
+.cables{padding-bottom:0;overflow:hidden}.cables p{margin:14px 0 34px;color:#b9c3d4}
+.runs{margin:0 calc(-1*max(5vw,18px,calc((100vw - 1240px)/2)));list-style:none;padding:0 0 46px;display:grid;gap:13px}
+.runs li{display:flex;align-items:center;gap:12px;height:26px;font-weight:600;font-size:16px;white-space:nowrap}
+.runs li::before,.runs li::after{content:"";height:9px;background:var(--c);flex:1}.runs li::before{flex:0 0 var(--w)}
+</style>
+<div class="band night cables">
+  <h2>Every cable knows what it is</h2>
+  <p>Pick the cable type, drag from one device to the next, and it lands on a real connector with its own colour and number.</p>
+  <ul class="runs" id="runs"></ul>
+</div>
+
+<style>
+.does{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,6vw,90px);margin:28px 0 0}
+.does div{padding:20px 0;border-top:1px solid var(--line)}.does dt{font-weight:700;font-size:19px;font-stretch:108%}.does dd{margin:6px 0 0;color:var(--dim);max-width:52ch}
+@media(max-width:640px){.does{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="band">
+  <h2>What you can do with it</h2>
+  <dl class="does" id="does"></dl>
+</div>
+
+<style>
+.start{display:flex;flex-wrap:wrap;gap:24px 60px;align-items:center;justify-content:space-between}.start p{margin-top:12px}
+</style>
+<div class="band yel start"><div><h2>Start with an account</h2><p>Your drawings stay as files you keep. Ekdex only holds your log-in and your plan.</p></div><a class="btn dark" href="#signup">Create an account</a></div>
+</section>
+
+<!-- ============ MEMBERS' HOME (signed in) ============ -->
+<section data-view="dash" hidden>
+<style>
+.dash{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 48px;align-items:end}.dash p{margin-top:12px;font-size:18px}.dash .btn{font-size:19px;min-height:60px;padding:10px 32px}
+.strip{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between;padding-block:16px}
+.tools{list-style:none;margin:24px 0 0;padding:0}.tools li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}.tools p{color:var(--dim)}
+.tools .btn{min-width:128px}
+@media(max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}.tools li{grid-template-columns:minmax(0,1fr)}.tools .btn{justify-self:start}}
+</style>
+<div class="band blue dash"><div><h1 tabindex="-1" id="hello">Welcome</h1><p>Open the app to start a drawing, or carry on with one you've saved.</p></div><button class="btn" data-open>Open Ekdex</button></div>
+<div class="band yel strip"><p id="planline"></p><a class="btn dark" href="#pricing" id="planbtn">See the paid plan</a></div>
+<div class="band"><h2>Your tools</h2><ul class="tools" id="tools"></ul></div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section data-view="about" hidden>
+<style>.prose{display:grid;gap:40px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prose p{margin-top:12px}.prose h3{font-size:24px}@media(max-width:700px){.prose{grid-template-columns:minmax(0,1fr)}}.lead2{margin-top:18px;font-size:20px;line-height:1.5}</style>
+<div class="band blue"><h1 tabindex="-1">About Ekdex</h1><p class="lead2">Ekdex Schematics is made by an AV engineer, for the people who draw, build and hand over AV systems.</p></div>
+<div class="band prose">
+  <div><h3>Why it exists</h3><p>On most jobs one change means editing the schematic, then each sheet, then the rack drawing, then the schedule. Ekdex keeps one master system and makes the rest from it, so a change only has to be made once.</p></div>
+  <div><h3>Where the name comes from</h3><p>Ekdex is from the Greek <i lang="grc-Latn">ekdechomai</i>, to wait for something with expectation.</p></div>
+  <div><h3>Your drawings are yours</h3><p>Drawings are files that you open and save yourself. They aren't stored on the Ekdex website.</p></div>
+  <div><h3>What's coming</h3><p>Editing a drawing live with other people is planned for after the first release.</p></div>
+</div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section data-view="pricing" hidden>
+<style>
+.plans{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.plans>div{padding:clamp(24px,4vw,52px) clamp(18px,4vw,56px)}
+.plans>div:first-child{padding-left:max(5vw,18px,calc((100vw - 1240px)/2))}.plans>div:last-child{padding-right:max(5vw,18px,calc((100vw - 1240px)/2))}
+.price{font-size:clamp(40px,6vw,68px);font-weight:750;font-stretch:114%;line-height:1.1;margin:10px 0 4px}.plans ul{padding-left:20px;margin:18px 0 26px}.plans li{margin:6px 0}
+@media(max-width:640px){.plans{grid-template-columns:minmax(0,1fr)}.plans>div{padding-inline:max(5vw,18px)!important}}
+</style>
+<div class="band blue"><h1 tabindex="-1">One plan, when you need it</h1><p class="lead2">Make an account for free, then pay to unlock the full set of tools.</p></div>
+<div class="plans">
+  <div><h2>Free</h2><p class="price">£0</p><ul id="freelist"></ul><button class="btn line" id="freebtn">Create an account</button></div>
+  <div class="yel"><h2>Ekdex paid</h2><p class="price" id="price"></p><p data-preview>Placeholder: the price and what each plan includes are still to be set.</p><ul id="paidlist"></ul><button class="btn dark" data-pay>Get the paid plan</button></div>
+</div>
+</section>
+
+<!-- ============ SUPPORT ============ -->
+<section data-view="support" hidden>
+<style>.narrow form{display:grid;gap:16px;max-width:620px}.narrow textarea{min-height:150px;resize:vertical}.facts{margin:0 0 28px}.facts div{display:grid;grid-template-columns:110px minmax(0,1fr);padding:14px 0;border-top:1px solid var(--line)}.facts dt{color:var(--dim)}.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}.acts{display:flex;flex-wrap:wrap;gap:12px}</style>
+<div class="band blue"><h1 tabindex="-1">Support</h1><p class="lead2">Report a problem, or ask for a device or brand to be added to the library.</p></div>
+<div class="band narrow"><form id="help" novalidate><div><label for="topic">What's it about?</label><input id="topic" placeholder="Add a projector to the library"></div><div><label for="details">Details</label><textarea id="details"></textarea></div><div><button class="btn dark">Send message</button><div class="msg" id="helpmsg" role="status"></div></div></form></div>
+</section>
+
+<!-- ============ ACCOUNT ============ -->
+<section data-view="account" hidden>
+<div class="band blue"><h1 tabindex="-1">Your account</h1></div>
+<div class="band narrow"><dl class="facts"><div><dt>Name</dt><dd id="a-name"></dd></div><div><dt>Email</dt><dd id="a-mail"></dd></div><div><dt>Plan</dt><dd id="a-plan"></dd></div></dl><div class="acts"><a class="btn dark" href="#pricing">View plans</a><button class="btn line" id="out">Log out</button></div></div>
+</section>
+</main>
+
+<style>footer.band{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;padding-block:26px;font-size:15px}footer a{min-height:44px;display:inline-flex;align-items:center}footer span{margin-right:auto}
+dialog{border:0;border-radius:10px;padding:0;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#070b12b8}
+.pw{padding:26px}.pw-top{background:var(--yel);color:#0f1726}.pw-top p{margin-top:8px}.slot{border:2px dashed var(--dim);border-radius:6px;padding:22px;margin-bottom:18px;color:var(--dim)}.slot b{display:block;color:var(--ink)}</style>
+<footer class="band night"><span>Ekdex Schematics</span><a href="#about" style="color:#e9edf5">About</a><a href="#pricing" style="color:#e9edf5">Plans</a><a href="#support" style="color:#e9edf5">Support</a></footer>
+
+<!-- ============ PAYWALL PLACEHOLDER ============ -->
+<dialog id="paywall" aria-labelledby="pwtitle">
+  <div class="pw pw-top"><h2 id="pwtitle">Unlock the paid plan</h2><p id="pwwhy"></p></div>
+  <div class="pw">
+    <!-- CHECKOUT SLOT: put the Stripe checkout (or a redirect to it) here -->
+    <div class="slot" id="checkout-slot"><b>Checkout goes here</b>Payments aren't connected yet, so nothing can be charged.</div>
+    <div class="acts"><button class="btn dark" id="fakepay" data-preview>Preview as a paid user</button><button class="btn line" id="pwclose">Not now</button></div>
+  </div>
+</dialog>
+
+<script>
+{
+/* ---------- 1. SETTINGS: change these ---------- */
+const CONFIG={
+  appUrl:'./app/',                     // where "Open Ekdex" goes
+  appNeedsPaidPlan:false,              // true = the whole app sits behind the paywall
+  price:'£ to be set',
+  preview:true                         // false hides the preview notes and the "Preview as a paid user" button
+};
+// paid:true puts a tool behind the paywall. This split is a guess, so set your own.
+const TOOLS=[
+  {t:'Simple and detailed drawings',d:'Sketch the system, then switch to the port-level schematic.'},
+  {t:'Device library',d:'Ready-made AV and lighting kit, or build your own.'},
+  {t:'Sheets by system',d:'Split the master drawing into audio, video, lighting, control and power.',paid:true},
+  {t:'Rack elevations',d:'See where the kit is mounted, unit by unit.',paid:true},
+  {t:'PDF, AutoCAD and Excel export',d:'Issue drawings, and send out the cable schedule as a workbook.',paid:true},
+  {t:'Revision history',d:'Issue Rev A, Rev B and so on, and step back through them.',paid:true}
+];
+
+/* ---------- 2. BACKEND: swap these for the real services ----------
+   Clerk (or similar) does signIn, signUp, reset and signOut; Stripe does checkout.
+   This page only decides what to SHOW. Real protection has to happen on a server:
+   check the log-in and paid status there before sending the app. */
+const store={get(){try{return JSON.parse(localStorage.getItem('ekdex-preview'))}catch{return null}},set(v){try{v?localStorage.setItem('ekdex-preview',JSON.stringify(v)):localStorage.removeItem('ekdex-preview')}catch{}}};
+const backend={
+  current:()=>store.get(),
+  async signIn(email){const u={email,name:'',paid:false};store.set(u);return u},
+  async signUp(name,email){const u={email,name,paid:false};store.set(u);return u},
+  async reset(email){return 'Password resets aren\'t connected yet, so no email was sent.'},
+  async signOut(){store.set(null)},
+  async markPaidForPreview(u){const n={...u,paid:true};store.set(n);return n},
+  async support(topic,details){return 'The support form isn\'t connected yet, so this wasn\'t sent.'}
+};
+
+const $=i=>document.getElementById(i),all=q=>[...document.querySelectorAll(q)];
+let user=backend.current(),mode='login';
+
+/* ---------- Pages ---------- */
+function nav(){
+  const r=location.hash.slice(1)||'home';
+  const links=user?[['home','Home'],['about','About'],['pricing','Plan'],['support','Support'],['account','Account']]:[['home','Home'],['about','About'],['pricing','Plans']];
+  $('nav').innerHTML=links.map(([h,t])=>`<a href="#${h}"${h===r?' aria-current="page"':''}>${t}</a>`).join('');
+  $('navcta').textContent=user?'Open Ekdex':'Log in';$('navcta').href=user?'#open':'#login';
+}
+let first=true;
+function show(){
+  let r=location.hash.slice(1)||'home',v=r;
+  if(r==='login'||r==='signup'){if(user){location.replace('#home');return}setMode(r);v='home'}
+  if(r==='account'&&!user||r==='support'&&!user){location.replace('#login');return}
+  if(v==='home'&&user)v='dash';
+  if(!document.querySelector(`[data-view="${v}"]`))v=user?'dash':'home';
+  all('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+  nav();fill();
+  if(!first||r!=='home'){scrollTo(0,0);if(r==='login'||r==='signup')$(r==='signup'?'fullname':'email').focus();else document.querySelector(`[data-view="${v}"] h1`).focus({preventScroll:true})}
+  first=false;
+}
+function go(h){location.hash.slice(1)===h?show():location.hash=h}
+addEventListener('hashchange',show);
+
+function fill(){
+  const paid=!!user?.paid;
+  $('hello').textContent=user?.name?`Welcome, ${user.name}`:'Welcome to Ekdex';
+  $('planline').textContent=paid?'You\'re on the paid plan. Everything is unlocked.':'You\'re on the free plan. Some tools need the paid one.';
+  $('planbtn').textContent=paid?'View your plan':'See the paid plan';
+  $('tools').innerHTML=TOOLS.map((x,i)=>`<li><div><h3>${x.t}</h3><p>${x.d}</p></div>${x.paid&&!paid?`<button class="btn" data-lock="${i}" aria-label="Unlock ${x.t}">Unlock</button>`:`<button class="btn line" data-open aria-label="Open ${x.t} in Ekdex">Open</button>`}</li>`).join('');
+  $('a-name').textContent=user?.name||'Not set';$('a-mail').textContent=user?.email||'';$('a-plan').textContent=paid?'Paid':'Free';
+  $('freebtn').textContent=user?'Go to your tools':'Create an account';
+  all('[data-pay]').forEach(b=>{b.disabled=paid;b.textContent=paid?'This is your plan':'Get the paid plan'});
+}
+
+/* ---------- Log in, sign up, reset ---------- */
+function setMode(m){
+  mode=m;const up=m==='signup',rs=m==='reset';
+  $('authtitle').textContent=up?'Create your account':rs?'Reset your password':'Log in to Ekdex';
+  $('authgo').textContent=up?'Create account':rs?'Send reset link':'Log in';
+  $('namebox').hidden=!up;$('passbox').hidden=rs;$('password').autocomplete=up?'new-password':'current-password';
+  $('swap').textContent=m==='login'?'Create an account':'Back to log in';$('forgot').hidden=m!=='login';say('');
+}
+function say(t,bad){$('authmsg').textContent=t;$('authmsg').className='msg'+(bad?' bad':'')}
+$('swap').onclick=()=>setMode(mode==='login'?'signup':'login');
+$('forgot').onclick=()=>setMode('reset');
+$('auth').onsubmit=async e=>{
+  e.preventDefault();const em=$('email').value.trim(),nm=$('fullname').value.trim();
+  if(mode==='signup'&&!nm){say('Enter your name.',1);return $('fullname').focus()}
+  if(!/^\S+@\S+\.\S+$/.test(em)){say('Enter a full email address, like name@example.com.',1);return $('email').focus()}
+  if(mode==='reset')return say(await backend.reset(em));
+  if(!$('password').value){say('Enter a password.',1);return $('password').focus()}
+  user=mode==='signup'?await backend.signUp(nm,em):await backend.signIn(em);
+  $('auth').reset();say('');go('home');
+};
+$('out').onclick=async()=>{await backend.signOut();user=null;setMode('login');go('home')};
+$('freebtn').onclick=()=>go(user?'home':'signup');
+
+/* ---------- Paywall and opening the app ---------- */
+function paywall(why){if(!user)return go('signup');$('pwwhy').textContent=why;$('paywall').showModal()}
+function openApp(){if(!user)return go('login');if(CONFIG.appNeedsPaidPlan&&!user.paid)return paywall('You need the paid plan to open Ekdex.');
+  location.href=CONFIG.appUrl}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-open],[data-lock],[data-pay],#navcta');if(!b)return;
+  if(b.id==='navcta'){if(user){e.preventDefault();openApp()}return}
+  if('open' in b.dataset)openApp();
+  else if('lock' in b.dataset)paywall(`${TOOLS[b.dataset.lock].t} is part of the paid plan.`);
+  else paywall('This unlocks every tool in Ekdex.');
+});
+$('pwclose').onclick=()=>$('paywall').close();
+$('paywall').onclick=e=>{if(e.target===$('paywall'))$('paywall').close()};
+$('fakepay').onclick=async()=>{user=await backend.markPaidForPreview(user);$('paywall').close();go('home')};
+$('help').onsubmit=async e=>{e.preventDefault();const m=$('helpmsg');if(!$('details').value.trim()){m.className='msg bad';m.textContent='Add a few details first.';return $('details').focus()}m.className='msg';m.textContent=await backend.support($('topic').value,$('details').value)};
+
+/* ---------- Front page content ---------- */
+$('price').textContent=CONFIG.price;
+const li=f=>TOOLS.filter(f).map(x=>`<li>${x.t}</li>`).join('');
+$('freelist').innerHTML=li(x=>!x.paid);$('paidlist').innerHTML='<li>Everything in Free</li>'+li(x=>x.paid);
+if(!CONFIG.preview)all('[data-preview]').forEach(e=>e.hidden=true);
+$('runs').innerHTML=[['Network','#4aa8ff',12],['DMX','#ffea00',46],['Audio','#e5e7eb',25],['Dante / AVB','#34d399',60],['HDMI','#7dd3fc',8],['HDBaseT','#c08457',38],['Control','#a78bfa',54],['Fibre','#ff5ccd',18],['Speaker cable','#7f82ff',34],['Power','#f87171',58]].map(([n,c,w])=>`<li style="--c:${c};--w:${w}%">${n}</li>`).join('');
+$('does').innerHTML=[['Work in simple or detailed','Lay the system out as plain boxes, then switch to a schematic with every port, connector and cable number.'],['Split it into sheets','Pick out the lighting or the audio for its own sheet. Cables that leave the sheet are flagged with where they go.'],['Import a panel schedule','Read in an Excel or CSV schedule and have the AV boxes and facility panels built for you.'],['See it in the rack','Lay out rack elevations from the same kit that\'s on the schematic.'],['Keep your revisions','Issue formal revisions as the job moves, and look back at earlier ones.'],['Hand it over','Export to PDF and AutoCAD, with the cable schedule in Excel.']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+$('devname').oninput=e=>{const v=e.target.value.trim()||'Unnamed device';all('[data-n]').forEach(b=>{b.textContent=v;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')})};
+
+/* ---------- The drawing: one system, three views ---------- */
+const DEV={ // simple, detailed and rack boxes: x y w h
+  desk:['Lighting desk',[14,44,112,84],[18,52,96,50]],
+  panel:['Touch panel',[14,292,112,84],[18,262,96,50]],
+  sw:['Stage switch',[164,168,112,84],[168,116,96,124],[120,122,200,34]],
+  node:['DMX node',[314,26,112,84],[318,52,88,50],[120,158,200,34]],
+  s1:['Spot 1',[314,173,112,84],[318,166,88,58]],
+  s2:['Spot 2',[314,320,112,84],[318,292,88,58]]};
+const ICON={
+  desk:'<path d="M30 16v28M46 16v28M62 16v28M78 16v28" stroke="#56647d" stroke-width="3"/><path d="M25 34h10M41 22h10M57 38h10M73 28h10" stroke="#ffea00" stroke-width="6"/>',
+  panel:'<rect x="30" y="14" width="52" height="34" rx="4" fill="#4aa8ff"/><path d="M38 24h16M38 33h28" stroke="#0d1219" stroke-width="4"/>',
+  sw:'<rect x="18" y="20" width="76" height="24" rx="3" fill="#0d1219"/><path d="M26 32h60" stroke="#34d399" stroke-width="9" stroke-dasharray="9 4"/>',
+  node:'<rect x="22" y="18" width="68" height="28" rx="3" fill="#0d1219"/><circle cx="38" cy="32" r="7" fill="none" stroke="#ffea00" stroke-width="3"/><circle cx="58" cy="32" r="7" fill="none" stroke="#ffea00" stroke-width="3"/><circle cx="77" cy="32" r="4" fill="#34d399"/>',
+  s1:'<path d="M46 12h20l9 28H37z" fill="#0d1219" stroke="#56647d" stroke-width="3"/><ellipse cx="56" cy="42" rx="23" ry="6" fill="#ffe98a"/>'};ICON.s2=ICON.s1;
+const c=(d,col,w=7)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+const simpleCab=c('M70 86 220 210','#4aa8ff')+c('M70 334 220 210','#a78bfa')+c('M220 210 370 68','#4aa8ff')+c('M370 68V362','#ffea00');
+const simpleTop=Object.entries(DEV).map(([k,[n,[x,y]]])=>`<g transform="translate(${x} ${y})">${ICON[k]}<text x="56" y="71" text-anchor="middle" font-size="14" font-weight="700" fill="#e9edf5">${n}</text></g>`).join('');
+const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-size="12" fill="#111827" ${o}>${t}</text>`;
+const end='text-anchor="end"',mk=(x,y,c)=>`<path d="M${x-4} ${y-5}l8 5-8 5z" fill="${c}"/>`;
+const net='#7b3f00',dmx='#0c8f8f';
+const det=c('M114 77H142V146H168',net,2)+c('M114 287H142V206H168',net,2)+c('M264 177H292V77H318',net,2)+c('M406 77H424V134H300V195H318',dmx,2)+c('M406 195H424V260H300V321H318',dmx,2)
+ +T(18,44,'Lighting desk','font-weight="700"')+T(18,254,'Touch panel','font-weight="700"')+T(168,108,'Stage switch','font-weight="700"')+T(318,44,'DMX node','font-weight="700"')+T(318,158,'Spot 1','font-weight="700"')+T(318,284,'Spot 2','font-weight="700"')
+ +T(104,81,'Net 1',end)+T(104,291,'Net',end)+T(178,150,'Port 1')+T(178,210,'Port 2')+T(254,181,'Port 3',end)+T(328,81,'Net')+T(396,81,'DMX',end)+T(328,199,'In')+T(396,199,'Thru',end)+T(328,325,'In')+T(396,325,'Thru',end)
+ +[[118,70,'D1'],[148,140,'D1'],[118,304,'D2'],[148,222,'D2'],[270,171,'D3'],[296,70,'D3'],[326,130,'DMX1'],[326,256,'DMX2']].map(([x,y,t])=>T(x,y,t,'font-weight="700"')).join('')
+ +[[114,77,net],[168,146,net],[114,287,net],[168,206,net],[264,177,net],[318,77,net],[406,77,dmx],[318,195,dmx],[406,195,dmx],[318,321,dmx],[406,321,dmx]].map(a=>mk(...a)).join('')
+ +'<path d="M18 372H422V416H18zM200 372V416M330 372V416" fill="none" stroke="#111827"/>'+T(28,399,'Example: stage lighting')+T(210,399,'Detailed')+T(340,399,'Rev A');
+let rack='<rect x="98" y="38" width="244" height="312" fill="none" stroke="#111827" stroke-width="3"/><path d="M118 50V338M322 50V338" stroke="#111827"/>';
+for(let i=0;i<8;i++){const y=50+i*36;rack+=T(84,y+22,8-i,end)+`<rect x="120" y="${y}" width="200" height="34" fill="${i===2||i===3?'none':'#eef0f3'}" stroke="#9aa3b2"/>`}
+rack+=T(132,143,'Stage switch','font-weight="700" style="fill:#fff"')+T(132,179,'DMX node','font-weight="700" style="fill:#fff"')+T(220,384,'Rack 1, front view','text-anchor="middle" font-weight="700"')+T(360,143,'Unit 6')+T(360,179,'Unit 5');
+const rackBack=rack.slice(0,rack.indexOf('<text x="132"')),rackTop=rack.slice(rack.indexOf('<text x="132"'));
+$('plate').innerHTML=`<g class="lay" data-l="simple">${simpleCab}</g><g class="lay" data-l="racks">${rackBack}</g>${Object.keys(DEV).map(k=>`<rect class="dev" data-d="${k}" stroke-width="2"/>`).join('')}<g class="lay" data-l="simple">${simpleTop}</g><g class="lay" data-l="detailed">${det}</g><g class="lay" data-l="racks">${rackTop}</g>`;
+const CAP={simple:'Simple: boxes and coloured cables, for getting the system down.',detailed:'Detailed: the same system with every port, connector and cable number.',racks:'Racks: the switch and node from the drawing, where they\'re mounted.'};
+function view(v){
+  all('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  $('plate').classList.toggle('paper',v!=='simple');$('platecap').textContent=CAP[v];
+  all('.lay').forEach(g=>g.style.opacity=g.dataset.l===v?1:0);
+  all('.dev').forEach(r=>{const d=DEV[r.dataset.d],i={simple:1,detailed:2,racks:3}[v],b=d[i]||d[2];
+    ['x','y','width','height'].forEach((p,j)=>{r.setAttribute(p,b[j]);r.style[p]=b[j]+'px'});r.setAttribute('rx',v==='simple'?12:0);
+    r.style.opacity=d[i]?1:0;r.style.fill=v==='detailed'?'#fff':'#1d2431';r.style.stroke=v==='simple'?'#56647d':v==='detailed'?'#d33a3a':'#111827'});
+}
+all('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+view('simple');show();
+}
+</script>
+</body>
+</html>
